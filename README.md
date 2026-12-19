@@ -24,9 +24,20 @@ Unlike Netlify, Cloud Run has no per-deploy credit cost, so deploy to staging as
 3. Review the change at the staging service's `*.run.app` URL (find it via `gcloud run services describe blinkcp-website-staging --region us-east1` or the Cloud Console).
 4. When it looks right, merge `staging` into `main`, then deploy the same source to **production** — same command, without the `-staging` suffix:
    ```
-   gcloud run deploy blinkcp-website --source . --region us-east1 --allow-unauthenticated --min-instances=0 --max-instances=2
+   gcloud run deploy blinkcp-website --source . --region us-east1 --allow-unauthenticated --min-instances=1 --max-instances=20
    ```
    This is the step that actually updates `blinkcp.com`.
+
+   > **Keep `--min-instances=1` on production.** As of 2026-12-18 this service
+   > cannot reliably scale from zero: a cold start returns
+   > `503 The service you requested is not available yet`, and the request never
+   > reaches Cloud Run (no request log is written). Warm instances serve fine, so
+   > keeping one instance always running is what keeps blinkcp.com up. Deploying
+   > with `--min-instances=0` will take the live site down again. The same applies
+   > to `blinkcp-crm`. Staging is deliberately left at `0` to save cost, which
+   > means the staging URL will 503 once it idles out — redeploy it, or set
+   > `--min-instances=1` on it temporarily, when you need to review something.
+
 5. Keep `staging` in sync: `git checkout staging && git merge main`.
 
 ### Automatic deploys (Cloud Build)

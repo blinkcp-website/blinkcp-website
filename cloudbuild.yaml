@@ -39,6 +39,15 @@ steps:
       - --all-tags
       - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/${_SERVICE}
 
+  # Scaling flags are deliberately NOT set here. `gcloud run deploy` only
+  # changes the flags it is given, so leaving them off makes this a pure code
+  # deploy and preserves whatever min/max instances each service is configured
+  # with. This matters: production (blinkcp-website) and blinkcp-crm require
+  # --min-instances=1, because as of 2026-12-18 they cannot reliably scale from
+  # zero -- a cold start returns 503 and the request never reaches Cloud Run.
+  # This file previously passed --min-instances=0, so every auto-deploy would
+  # have taken the live site down. Change scaling on the service (Cloud Run ->
+  # service -> Scaling), not here.
   - id: deploy
     name: gcr.io/google.com/cloudsdktool/cloud-sdk
     entrypoint: gcloud
@@ -49,8 +58,6 @@ steps:
       - --image=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/${_SERVICE}:${SHORT_SHA}
       - --region=${_REGION}
       - --allow-unauthenticated
-      - --min-instances=0
-      - --max-instances=2
       - --quiet
 
 # Required when the build runs as a user-specified service account and no
